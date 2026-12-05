@@ -293,3 +293,20 @@ anything. Validation had not run them, because it runs only the tests that read 
 heavy gate's `-m integration` run has Compose, since it brings the stack up, so they still gate
 promotion. They strip `OCC_UID`, `OCC_GID` and the `OCC_*_PORT` variables before rendering, so
 the values a run exports for a stack of its own do not change what they check.
+
+## 2026-12-05 · The canonical-checkout tests stay in the integration suite (#15)
+
+**Decision:** `tests/test_canonical_checkout.py` keeps `pytestmark = pytest.mark.integration`, as
+the #37 entry chose. The draft on `agent/15-40186` moved its two tests to a `netcup` marker that
+every `-m integration` run deselected (question 2713). Hecaton's coordinator review of run 40420
+refused to promote that draft because doing so weakened the tests: the base's gate ran these
+tests, and the criterion's own command would no longer run them. This branch takes the rest of
+that draft: the suite brings up its own Compose stack, the Loki probe POSTs, and the `docker
+compose config` tests are marked `integration`.
+
+**What it means for the heavy gate:** `uv run pytest -m integration` passes only on a host where
+the running user has the canonical checkout (`OCC_CANONICAL_CHECKOUT`, default
+`~/repos/talks/Value_with_Agents_Observability_in_action`), a logged-in `claude`, and the
+`~/repos` tree that `tests/test_repo_paths.py` checks. That is netcup, run as the checkout's
+owner. Anywhere else those three tests fail loudly and name what is missing, as the E2E rules
+require.
