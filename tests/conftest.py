@@ -212,10 +212,18 @@ def _compose(*args, timeout=120):
                           capture_output=True, text=True, timeout=timeout)
 
 
-def _stack_exists():
+# What the docker CLI says when it has no Compose plugin, as on a hecaton lane host's gate (#41).
+NO_COMPOSE_PLUGIN = "'compose' is not a docker command"
+
+
+def _stack_exists(compose=_compose):
     """Whether any container of this Compose project exists on the host, running or not."""
-    ps = _compose("ps", "-a", "-q")
-    assert ps.returncode == 0, f"`docker compose ps` failed:\n{ps.stderr}"
+    ps = compose("ps", "-a", "-q")
+    why = ""
+    if NO_COMPOSE_PLUGIN in ps.stderr:
+        why = (" because this host's docker has no Compose plugin; install it (Debian: "
+               "docker-compose; Docker's apt repository: docker-compose-plugin)")
+    assert ps.returncode == 0, f"`docker compose ps` failed{why}:\n{ps.stderr}"
     return bool(ps.stdout.strip())
 
 

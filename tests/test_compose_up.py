@@ -5,7 +5,7 @@ import subprocess
 
 import pytest
 
-from conftest import HOST_PORT_DEFAULTS, _collector_ids, compose_up
+from conftest import HOST_PORT_DEFAULTS, _collector_ids, _stack_exists, compose_up
 from test_stack_lock import _run_suite_copy
 
 
@@ -63,6 +63,30 @@ def test_a_failed_up_leaves_a_stack_it_did_not_start_running():
         with compose_up(started_here=False, compose=compose):
             pass
     assert compose.calls == ["up"]
+
+
+def _ps_answering(returncode, stdout="", stderr=""):
+    return lambda *args, timeout=120: subprocess.CompletedProcess(args, returncode, stdout, stderr)
+
+
+def test_a_docker_without_the_compose_plugin_fails_naming_the_plugin():
+    # The docker CLI's own words, as the heavy gate on a lane host printed them (#41).
+    stderr = "docker: 'compose' is not a docker command.\nSee 'docker --help'\n"
+    with pytest.raises(AssertionError, match="no Compose plugin; install it"):
+        _stack_exists(compose=_ps_answering(1, stderr=stderr))
+
+
+def test_another_compose_failure_shows_only_its_own_error():
+    stderr = "Cannot connect to the Docker daemon at unix:///run/docker.sock"
+    with pytest.raises(AssertionError, match="`docker compose ps` failed:") as failed:
+        _stack_exists(compose=_ps_answering(1, stderr=stderr))
+    assert "Cannot connect to the Docker daemon" in str(failed.value)
+    assert "Compose plugin" not in str(failed.value)
+
+
+@pytest.mark.parametrize(("stdout", "exists"), [("", False), ("0123456789ab\n", True)])
+def test_stack_exists_reads_the_project_containers(stdout, exists):
+    assert _stack_exists(compose=_ps_answering(0, stdout=stdout)) is exists
 
 
 def test_a_rootless_engine_runs_the_collector_as_container_root():

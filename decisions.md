@@ -310,3 +310,25 @@ the running user has the canonical checkout (`OCC_CANONICAL_CHECKOUT`, default
 `~/repos` tree that `tests/test_repo_paths.py` checks. That is netcup, run as the checkout's
 owner. Anywhere else those three tests fail loudly and name what is missing, as the E2E rules
 require.
+
+## 2026-12-06 · The heavy gate's host has no Compose plugin (#41)
+
+**Finding:** the heavy gate on `staging` at `dfbd176` errored all 34 integration tests in 0.31s
+at `_stack_exists` in `tests/conftest.py`: `docker compose ps` exited 125 with "'compose' is not a
+docker command" and docker's help text. Hecaton now places heavy gates on the Tanjiro lane host
+(`tanjiro-wsl2`, `gate: true` in hecaton's `config/hosts.yaml`, hecaton#834), where they run as
+`hecaton-gate` with Debian's `docker-cli` pointed at rootless podman and no Compose plugin:
+hecaton's `deploy/tanjiro/tools.sh` installs `docker-cli` alone. The 2026-11-23 entry's "the heavy
+gate's `-m integration` run has Compose" held on netcup, not there. Debian 13 ships the plugin as
+`docker-compose` 2.26.1, which provides `docker compose`.
+
+**Decision:** no test changes what it checks. The fix is the gate host's: install `docker-compose`
+on Tanjiro and add it to tools.sh (escalated and filed on hecaton from #41). In this repo,
+`_stack_exists` now names the missing plugin and its package first when the docker CLI says it has
+no `compose` command, so the gate's one-line summary says what to install instead of docker's
+help text.
+
+**Still open after the plugin lands:** as the 2026-12-05 entry says, the two canonical-checkout
+tests and `test_every_documented_path_is_in_a_checkout` pass only where the running user has the
+canonical netcup checkout, a running demo stack in it, a logged-in `claude` and the `~/repos`
+tree. The gate user on Tanjiro has none of these, so #41 asks where this repo's heavy gate runs.
