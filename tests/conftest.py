@@ -297,9 +297,17 @@ def _integration_host_lock(request):
     run that will start its own stack first moves any taken default host port to a free one
     and sets the Collector's user; a stack that already exists (the demo box) is reused as it
     runs. Yields whether this run starts the stack, or None when no integration test runs.
+
+    A `netcup` test holds the lock too, since capture-session.sh recreates the demo stack's
+    Collector, but uses the canonical checkout's running stack and never this checkout's.
     """
-    if not any(item.get_closest_marker("integration") for item in request.session.items):
-        yield None
+    items = request.session.items
+    if not any(item.get_closest_marker("integration") for item in items):
+        if not any(item.get_closest_marker("netcup") for item in items):
+            yield None
+            return
+        with host_lock(STACK_LOCK_PATH, timeout=STACK_LOCK_TIMEOUT):
+            yield None
         return
     with host_lock(STACK_LOCK_PATH, timeout=STACK_LOCK_TIMEOUT):
         started_here = not _stack_exists()

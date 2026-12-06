@@ -8,7 +8,9 @@ import pytest
 
 from conftest import COMPOSE_BASE, MOVED_HOST_PORTS
 
-pytestmark = pytest.mark.integration
+# Run by hand as Michael on netcup (`uv run pytest -m netcup`); the heavy gate never runs as him
+# (question 3168).
+pytestmark = pytest.mark.netcup
 
 # The checkout the talk is demoed from. OCC_CANONICAL_CHECKOUT points elsewhere for another host.
 CANONICAL_CHECKOUT = Path(os.environ.get(

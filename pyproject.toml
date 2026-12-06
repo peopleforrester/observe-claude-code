@@ -1,5 +1,5 @@
 # ABOUTME: Project metadata and test dependencies for the observe-claude-code demo.
-# ABOUTME: Offline unit tests run anywhere; `integration`-marked tests need the live VPS stack.
+# ABOUTME: Offline unit tests run anywhere; `integration` needs a Compose stack, `netcup` Michael's netcup.
 [project]
 name = "observe-claude-code"
 version = "0.1.0"
@@ -20,4 +20,5 @@ testpaths = ["tests"]
 addopts = "-ra"
 markers = [
     "integration: needs the live Compose stack or the Docker daemon (run on the VPS)",
+    "netcup: needs Michael's canonical netcup checkout, its running stack, a logged-in claude and his ~/repos (run by hand on netcup as Michael)",
 ]

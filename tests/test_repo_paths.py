@@ -167,7 +167,7 @@ def test_no_documented_path_is_retired_or_moved():
     )
 
 
-@pytest.mark.integration
+@pytest.mark.netcup
 def test_every_documented_path_is_in_a_checkout():
     assert REPOS_ROOT.is_dir(), (
         f"{REPOS_ROOT} is not a readable directory, so no ~/repos path can be checked. Run as "

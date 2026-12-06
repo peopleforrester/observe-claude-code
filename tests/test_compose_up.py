@@ -92,6 +92,10 @@ WIRING_SUITE = """
     def test_second():
         pass
 
+    @pytest.mark.netcup
+    def test_canonical():
+        pass
+
     def test_offline():
         pass
 """
@@ -143,6 +147,15 @@ def test_integration_run_reuses_a_running_stack_and_leaves_it_up(tmp_path):
 
 def test_offline_run_does_not_touch_docker(tmp_path):
     _, verbs = _run_wiring_suite(
-        tmp_path, containers="", security_options="", pytest_args=("-m", "not integration"),
+        tmp_path, containers="", security_options="",
+        pytest_args=("-m", "not integration and not netcup"),
+    )
+    assert verbs == []
+
+
+def test_netcup_run_neither_starts_nor_reuses_this_checkouts_stack(tmp_path):
+    """The netcup tests use the canonical checkout's own running stack, not one of this run's."""
+    _, verbs = _run_wiring_suite(
+        tmp_path, containers="", security_options="", pytest_args=("-m", "netcup"),
     )
     assert verbs == []

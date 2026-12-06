@@ -63,6 +63,10 @@ LOCK_SUITE = """
     def test_needs_stack():
         pass
 
+    @pytest.mark.netcup
+    def test_needs_netcup():
+        pass
+
     def test_offline():
         pass
 """
@@ -71,7 +75,9 @@ LOCK_SUITE = """
 def _run_suite_copy(tmp_path, lock, *pytest_args, suite=LOCK_SUITE, env=None):
     """Run a throwaway suite under a copy of tests/conftest.py, with `lock` as the host lock."""
     shutil.copy(REPO_ROOT / "tests" / "conftest.py", tmp_path / "conftest.py")
-    (tmp_path / "pytest.ini").write_text("[pytest]\nmarkers =\n    integration: live stack\n")
+    (tmp_path / "pytest.ini").write_text(
+        "[pytest]\nmarkers =\n    integration: live stack\n    netcup: canonical checkout\n"
+    )
     (tmp_path / "test_suite.py").write_text(textwrap.dedent(suite))
     env = {**(os.environ if env is None else env),
            "OCC_STACK_LOCK": str(lock), "OCC_STACK_LOCK_TIMEOUT": "0.5"}
@@ -89,10 +95,18 @@ def test_integration_run_waits_for_the_run_holding_the_stack(tmp_path):
     assert "another integration run on this host still holds the Compose stack" in result.stdout
 
 
+def test_netcup_run_waits_for_the_run_holding_the_stack(tmp_path):
+    lock = tmp_path / "stack.lock"
+    with host_lock(lock, timeout=1):
+        result = _run_suite_copy(tmp_path, lock, "-m", "netcup")
+    assert result.returncode != 0, result.stdout
+    assert "another integration run on this host still holds the Compose stack" in result.stdout
+
+
 def test_offline_run_ignores_the_stack_lock(tmp_path):
     lock = tmp_path / "stack.lock"
     with host_lock(lock, timeout=1):
-        result = _run_suite_copy(tmp_path, lock, "-m", "not integration")
+        result = _run_suite_copy(tmp_path, lock, "-m", "not integration and not netcup")
     assert result.returncode == 0, result.stdout + result.stderr
 
 

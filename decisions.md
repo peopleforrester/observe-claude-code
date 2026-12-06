@@ -310,3 +310,46 @@ the running user has the canonical checkout (`OCC_CANONICAL_CHECKOUT`, default
 `~/repos` tree that `tests/test_repo_paths.py` checks. That is netcup, run as the checkout's
 owner. Anywhere else those three tests fail loudly and name what is missing, as the E2E rules
 require.
+
+## 2026-12-06 · question 3168: the three tests that need Michael's netcup checkout move to a `netcup` marker (#41)
+
+**Answer:** Move the three to a netcup marker. Decided by hecaton's research under Michael's
+standing rules, not by Michael.
+
+**What it changes:** `tests/test_canonical_checkout.py` (both tests) and
+`tests/test_repo_paths.py::test_every_documented_path_is_in_a_checkout` are marked `netcup`, not
+`integration`, and `pyproject.toml` declares the marker. The heavy gate's `uv run pytest -m
+integration` no longer selects them; they run by hand as Michael on netcup with `uv run pytest -m
+netcup`, and fail loudly anywhere else, naming what is missing, as before. The Test command
+becomes `uv run pytest -m "not integration and not netcup"` so the offline run still holds only
+tests that pass everywhere. A `netcup` run takes the #25 host lock, because `capture-session.sh`
+recreates the demo stack's Collector, but it neither starts nor reuses this checkout's stack: it
+uses the canonical checkout's running one. `tests/test_markers.py` pins which command selects which
+of the three, and `tests/test_stack_lock.py` and `tests/test_compose_up.py` drive the lock and
+the stack wiring for a `netcup` run.
+
+**Why, against the 2026-12-05 entry:** that entry kept the tests in the gate on the condition that
+the gate runs on netcup as the checkout's owner. Hecaton's `src/hecaton/run/mainline.py` shows
+every heavy gate runs as `hecaton-gate`, with its own home and its own clones of each repo's main,
+on Tanjiro or on netcup, so that condition never holds and keeping them only kept main from ever
+following staging. Hecaton's own decisions of 2026-11-10 (hecaton#585, hecaton#586) and
+2026-11-21 (hecaton#676) settle tests that pass only as Michael on netcup the same way: run by
+hand there, never selected by CI or the gate, never skipped. main (b71bdb3) has neither test file,
+so no heavy gate has ever passed with these tests in it.
+
+**Cost:** the gate no longer checks the canonical checkout or a real capture run before a
+promotion; drift there shows only when `uv run pytest -m netcup` is run on netcup.
+
+## 2026-12-06 · question 3169: the Compose install on Tanjiro goes back to the tiers as a command on Tanjiro (#41)
+
+**Answer:** Back to the run (hecaton#510): the earlier `ssh tanjiro-wsl2 sudo apt-get` was refused
+as a root step on netcup that no section of hecaton's root runner covers; correct what the refusal
+names and put the same act straight in `escalate`. Decided by the coordinator under Michael's
+standing rules, not by Michael.
+
+**What it changes:** the heavy gate still runs on Tanjiro as `hecaton-gate`, and Tanjiro's docker
+still has no Compose plugin (`docker compose version` there printed "'compose' is not a docker
+command" on 2026-12-06), so every integration test still errors at `docker compose ps`. Run 45878
+escalates `sudo apt-get install -y docker-compose` as a command on the host `tanjiro-wsl2`, not as
+an ssh hop from netcup, which is what the refusal read as a netcup root step. Nothing in this repo
+changes for it. Hecaton's tools.sh gaining the plugin is hecaton#1379.

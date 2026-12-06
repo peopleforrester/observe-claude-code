@@ -36,10 +36,14 @@ Contrib 0.154.0 · Prometheus 3.12.0 · Loki 3.7.2 · Jaeger 2.19.0 · Grafana 1
 ## Commands
 
 - **Install:** `uv sync --dev`
-- **Test:** `uv run pytest -m "not integration"` (offline unit tests; no stack needed). Integration
-  smoke suite: `uv run pytest -m integration` (needs a working `docker compose`; it brings the
-  Compose stack up with `up -d --wait`, reuses one that is already running, and takes down only a
-  stack it started). Plain `uv run pytest` runs both.
+- **Test:** `uv run pytest -m "not integration and not netcup"` (offline unit tests; no stack
+  needed). Integration smoke suite: `uv run pytest -m integration` (needs a working `docker
+  compose`; it brings the Compose stack up with `up -d --wait`, reuses one that is already running,
+  and takes down only a stack it started); the heavy gate runs it. Netcup suite: `uv run pytest -m
+  netcup`, run by hand as Michael on netcup: it checks the canonical checkout, runs a real
+  `capture-session.sh` there against its running stack with his logged-in `claude`, and checks
+  every `~/repos` path the docs name, failing loudly anywhere else (question 3168). Plain
+  `uv run pytest` runs all three.
 - **Bring stack up:** `make up` (runs via `ssh netcup 'make -C ~/observe-claude-code up'`)
 - **Bring stack down:** `make down`
 - **Run scripted demo session:** `bash demo/run-session.sh`
@@ -69,5 +73,5 @@ Contrib 0.154.0 · Prometheus 3.12.0 · Loki 3.7.2 · Jaeger 2.19.0 · Grafana 1
   test URLs; one it moved is named in the pytest summary. A variable you set is used as set (#26).
 - `transcripts/` is gitignored — the MRF transcript pipeline routes here; keep that content local.
 
-Test command: `uv run pytest -m "not integration"`
+Test command: `uv run pytest -m "not integration and not netcup"`
 E2E command: `uv run pytest -m integration`
